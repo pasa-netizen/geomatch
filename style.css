@@ -77,12 +77,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Během přetahování karty má kurzor všude tvar „zavřené ruky“ */
-body.probiha-tazeni,
-body.probiha-tazeni * {
-  cursor: grabbing !important;
-}
-
 button,
 a.tlacitko {
   font: inherit;
@@ -496,7 +490,7 @@ kbd {
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  touch-action: none;          /* přetahování prstem bez posouvání stránky */
+  touch-action: manipulation;  /* rychlé ťuknutí bez zoomu dvojklepem; posouvání plochy prstem funguje */
 
   /* karta je „kontejner“ – písmo uvnitř se škáluje podle její velikosti */
   container-type: size;
@@ -539,30 +533,6 @@ kbd {
   background: var(--cervena-svetla);
   box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.3);
   animation: zatreseni 0.45s ease;
-}
-
-/* Stavy pro přetahování (drag & drop) */
-.karta.je-tazena {
-  opacity: 0.4;
-}
-
-.karta.je-cil {
-  border-color: var(--modra);
-  border-style: dashed;
-  background: var(--modra-svetla);
-}
-
-/* „Duch“ = kopie karty, která se při přetahování pohybuje pod prstem/myší */
-.karta-duch {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 1000;
-  pointer-events: none;        /* duch nesmí zakrýt kartu pod sebou */
-  opacity: 0.94;
-  animation: none;
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
-  will-change: transform;
 }
 
 /* Štítek typu karty (Název / Obrázek / Vlastnost) */

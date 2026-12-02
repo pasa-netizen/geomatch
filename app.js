@@ -9,7 +9,7 @@
      • Card        (View/Model)  – jedna karta na ploše a její vizuální stavy
      • GameEngine  (Controller)  – herní logika, vyhodnocení, skóre, časomíra
      • UIManager   (View)        – lišta, statistiky, mřížka, modální okna,
-                                   celá obrazovka, přetahování karet
+                                   úvodní obrazovka, celá obrazovka
 
    O názvech:
      • Vlastní názvy (proměnné, funkce, pomocné metody) jsou česky bez diakritiky.
@@ -34,7 +34,6 @@ const NASTAVENI = Object.freeze({
   POCET_UTVARU_V_KOLE: 5,     // počet útvarů v kole (5 útvarů = 15 karet)
   DOBA_CHYBY_MS: 600,         // jak dlouho svítí chybná trojice červeně
   PRODLEVA_VYHRY_MS: 650,     // prodleva před zobrazením okna s gratulací
-  PRAH_TAZENI_PX: 10,         // o kolik pixelů se musí pohnout prst/myš, než začne přetahování
   POMER_KARTY: 0.95,          // ideální poměr výška/šířka karty (pro výpočet mřížky)
   MIN_PISMO_PX: 9,            // nejmenší písmo při automatickém zmenšování textu
   TYPY_KARET: ['NAME', 'IMAGE', 'PROPERTY'],   // hodnoty dané zadáním
@@ -449,9 +448,6 @@ class Card {
     prvek.innerHTML = stitek + obsah + '<span class="karta__cislo" hidden></span>';
     prvek.setAttribute('aria-label', popisProCtecky);
 
-    // Zabrání vestavěnému přetahování prohlížeče (máme vlastní, viz UIManager)
-    prvek.addEventListener('dragstart', (udalost) => udalost.preventDefault());
-
     this.element = prvek;
     return prvek;
   }
@@ -473,7 +469,7 @@ class Card {
     this.isSelected = false;
     if (!this.element) return;
     const prvek = this.element;
-    prvek.classList.remove('je-vybrana', 'je-chyba', 'je-cil');
+    prvek.classList.remove('je-vybrana', 'je-chyba');
     prvek.classList.add('je-sparovana');
     prvek.setAttribute('aria-pressed', 'false');
     prvek.disabled = true; // karta je uzamčená – nelze na ni znovu kliknout
@@ -501,7 +497,7 @@ class Card {
     this.isMatched = false;
     if (!this.element) return;
     const prvek = this.element;
-    prvek.classList.remove('je-vybrana', 'je-chyba', 'je-sparovana', 'je-cil', 'je-tazena');
+    prvek.classList.remove('je-vybrana', 'je-chyba', 'je-sparovana');
     prvek.setAttribute('aria-pressed', 'false');
     prvek.disabled = false;
     const kolecko = prvek.querySelector('.karta__cislo');
@@ -516,8 +512,8 @@ class Card {
    5) TŘÍDA UIManager  (VIEW)
    -----------------------------------------------------------------------------
    Stará se o vše, co je vidět: statistiky, mřížku karet, modální okna,
-   úvodní obrazovku, celou obrazovku a převod gest (klik, přetažení) na volání
-   controlleru (GameEngine). Sama o pravidlech hry nerozhoduje.
+   úvodní obrazovku a celou obrazovku. Kliknutí na kartu jen předá
+   controlleru (GameEngine) – sama o pravidlech hry nerozhoduje.
    ============================================================================= */
 class UIManager {
   constructor() {
@@ -542,10 +538,6 @@ class UIManager {
 
     // Vnitřní stav pohledu (podtržítko na začátku = „soukromé“, jen pro tuto třídu)
     this._pocetKaret = 0;
-    this._kartaPodlePrvku = new Map();   // HTML prvek → objekt Card
-    this._obsluha = { priKliknuti: null, priPusteni: null };
-    this._tazeni = null;                 // rozpracované přetahování (nebo null)
-    this._ignorovatKlikDo = 0;           // čas, do kdy ignorovat „klik“ po přetažení
     this._posledniFokus = null;          // kam vrátit fokus po zavření okna
     this._casovacZmenyVelikosti = null;
 
@@ -613,8 +605,6 @@ class UIManager {
 
   /** Vyprázdní herní plochu (žádné karty nezůstanou ani skryté ve stránce). */
   vycistiPlochu() {
-    this._zrusTazeni();
-    this._kartaPodlePrvku.clear();
     this._pocetKaret = 0;
     this.plochaElement.innerHTML = '';
   }
@@ -638,14 +628,11 @@ class UIManager {
      --------------------------------------------------------------------- */
 
   /**
-   * Vykreslí karty do mřížky a napojí na ně ovládání.
+   * Vykreslí karty do mřížky a ke každé připojí reakci na kliknutí.
    * @param {Card[]} karty
-   * @param {{priKliknuti:(karta:Card)=>void, priPusteni:(zdroj:Card, cil:Card)=>void}} obsluha
+   * @param {(karta:Card)=>void} priKliknuti  funkce od controlleru, zavolá se po kliknutí na kartu
    */
-  vykresliPlochu(karty, obsluha) {
-    this._zrusTazeni();
-    this._obsluha = obsluha;
-    this._kartaPodlePrvku.clear();
+  vykresliPlochu(karty, priKliknuti) {
     this._pocetKaret = karty.length;
     this.plochaElement.innerHTML = '';
 
@@ -655,16 +642,9 @@ class UIManager {
       const prvek = karta.render();
       prvek.style.setProperty('--poradi', String(poradi)); // postupný nástup karet
 
-      // Klik / dotyk / Enter / mezerník
-      prvek.addEventListener('click', () => {
-        if (Date.now() < this._ignorovatKlikDo) return;
-        if (this._obsluha.priKliknuti) this._obsluha.priKliknuti(karta);
-      });
+      // Klik myší, dotyk prstem i Enter/mezerník na klávesnici vyvolají „click“
+      prvek.addEventListener('click', () => priKliknuti(karta));
 
-      // Začátek možného přetahování (myš, prst, pero)
-      prvek.addEventListener('pointerdown', (udalost) => this._priStiskuUkazatele(udalost, karta));
-
-      this._kartaPodlePrvku.set(prvek, karta);
       fragment.appendChild(prvek);
     });
 
@@ -736,116 +716,6 @@ class UIManager {
   }
 
   /* ------------------------------------------------------------------------
-     Přetahování karet (Pointer Events → funguje myší, prstem i perem tabule)
-     Průběh: stisk → (pohyb > práh) → vznikne „duch“ karty → puštění nad
-     jinou kartou → controller dostane zprávu „karta A puštěna na kartu B“.
-     --------------------------------------------------------------------- */
-
-  _priStiskuUkazatele(udalost, karta) {
-    if (karta.isMatched) return;
-    if (udalost.pointerType === 'mouse' && udalost.button !== 0) return;   // jen levé tlačítko
-    if (this._tazeni) this._zrusTazeni();
-
-    const obdelnik = karta.element.getBoundingClientRect();
-    this._tazeni = {
-      karta,
-      idUkazatele: udalost.pointerId,
-      startX: udalost.clientX,
-      startY: udalost.clientY,
-      posunX: udalost.clientX - obdelnik.left,   // kde přesně jsme kartu „chytili“
-      posunY: udalost.clientY - obdelnik.top,
-      sirka: obdelnik.width,
-      vyska: obdelnik.height,
-      aktivni: false,      // přetahování začne až po překročení prahu
-      duch: null,
-      cil: null,
-    };
-  }
-
-  _priPohybuUkazatele(udalost) {
-    const tazeni = this._tazeni;
-    if (!tazeni || udalost.pointerId !== tazeni.idUkazatele) return;
-
-    if (!tazeni.aktivni) {
-      const vzdalenost = Math.hypot(udalost.clientX - tazeni.startX, udalost.clientY - tazeni.startY);
-      if (vzdalenost < NASTAVENI.PRAH_TAZENI_PX) return; // zatím je to jen klik
-      this._zacniTazeni(tazeni);
-    }
-
-    udalost.preventDefault();
-    this._posunDucha(tazeni, udalost.clientX, udalost.clientY);
-
-    const cil = this._najdiCilovouKartu(udalost.clientX, udalost.clientY, tazeni.karta);
-    if (cil !== tazeni.cil) {
-      if (tazeni.cil) tazeni.cil.element.classList.remove('je-cil');
-      if (cil) cil.element.classList.add('je-cil');
-      tazeni.cil = cil;
-    }
-  }
-
-  _priUvolneniUkazatele(udalost) {
-    const tazeni = this._tazeni;
-    if (!tazeni || udalost.pointerId !== tazeni.idUkazatele) return;
-
-    if (tazeni.aktivni) {
-      const { karta: zdroj, cil } = tazeni;
-      this._ukonciTazeni(tazeni);
-      // Prohlížeč může hned po puštění vyslat ještě „click“ – ten ignorujeme.
-      // Krátké okno (80 ms) nezablokuje rychlé následné kliknutí na třetí kartu.
-      this._ignorovatKlikDo = Date.now() + 80;
-      if (cil && this._obsluha.priPusteni) this._obsluha.priPusteni(zdroj, cil);
-    }
-    this._tazeni = null;
-  }
-
-  _zacniTazeni(tazeni) {
-    tazeni.aktivni = true;
-    const duch = tazeni.karta.element.cloneNode(true);   // kopie karty i s obsahem
-    duch.classList.add('karta-duch');
-    duch.classList.remove('je-tazena', 'je-cil');
-    duch.setAttribute('aria-hidden', 'true');
-    duch.tabIndex = -1;
-    duch.style.width = `${tazeni.sirka}px`;
-    duch.style.height = `${tazeni.vyska}px`;
-    document.body.appendChild(duch);
-    tazeni.duch = duch;
-
-    tazeni.karta.element.classList.add('je-tazena');
-    document.body.classList.add('probiha-tazeni');
-  }
-
-  _posunDucha(tazeni, x, y) {
-    if (!tazeni.duch) return;
-    const vlevo = x - tazeni.posunX;
-    const nahore = y - tazeni.posunY;
-    tazeni.duch.style.transform = `translate(${vlevo}px, ${nahore}px) rotate(-2deg) scale(1.03)`;
-  }
-
-  /** Najde kartu pod ukazatelem (kromě přetahované a už spárovaných). */
-  _najdiCilovouKartu(x, y, zdrojovaKarta) {
-    const zasah = document.elementFromPoint(x, y);
-    const prvekKarty = zasah ? zasah.closest('.karta') : null;
-    if (!prvekKarty || !this.plochaElement.contains(prvekKarty)) return null;
-    const karta = this._kartaPodlePrvku.get(prvekKarty);
-    if (!karta || karta === zdrojovaKarta || karta.isMatched) return null;
-    return karta;
-  }
-
-  _ukonciTazeni(tazeni) {
-    if (tazeni.duch) tazeni.duch.remove();
-    if (tazeni.cil && tazeni.cil.element) tazeni.cil.element.classList.remove('je-cil');
-    if (tazeni.karta.element) tazeni.karta.element.classList.remove('je-tazena');
-    document.body.classList.remove('probiha-tazeni');
-  }
-
-  _zrusTazeni() {
-    if (this._tazeni) {
-      if (this._tazeni.aktivni) this._ukonciTazeni(this._tazeni);
-      this._tazeni = null;
-    }
-  }
-
-  /* ------------------------------------------------------------------------
      Modální okna
      --------------------------------------------------------------------- */
 
@@ -885,7 +755,6 @@ class UIManager {
 
   _otevriOkno(okno) {
     if (!okno.hidden) return;
-    this._zrusTazeni();
     this._posledniFokus = document.activeElement;
     okno.hidden = false;
     const cilFokusu = okno.querySelector('[data-fokus]') || okno.querySelector('button, a[href]');
@@ -994,12 +863,6 @@ class UIManager {
   }
 
   _propojGlobalniUdalosti() {
-    // Přetahování – pohyb a puštění sledujeme v celém dokumentu
-    document.addEventListener('pointermove', (u) => this._priPohybuUkazatele(u), { passive: false });
-    document.addEventListener('pointerup', (u) => this._priUvolneniUkazatele(u));
-    document.addEventListener('pointercancel', () => this._zrusTazeni());
-    window.addEventListener('blur', () => this._zrusTazeni());
-
     // Klávesnice: Esc zavře okno, Tab zůstává v okně
     document.addEventListener('keydown', (udalost) => {
       const okno = this._otevreneOkno();
@@ -1120,10 +983,7 @@ class GameEngine {
     this.rozhrani.skryjUvodniObrazovku();
     this.rozhrani.nastavAktivniOkruh(category);
     this.rozhrani.povolRestart(true);
-    this.rozhrani.vykresliPlochu(this.allCards, {
-      priKliknuti: (karta) => this.handleCardClick(karta),
-      priPusteni: (zdroj, cil) => this.zpracujPusteniKarty(zdroj, cil),
-    });
+    this.rozhrani.vykresliPlochu(this.allCards, (karta) => this.handleCardClick(karta));
     this.rozhrani.updateStats(this.score, this.errors, this.pocetTrojic);
     this.rozhrani.aktualizujCas(0);
 
@@ -1172,25 +1032,6 @@ class GameEngine {
     }
 
     this._vyber(card);
-  }
-
-  /**
-   * Reakce na přetažení karty `zdroj` na kartu `cil` – vybere obě.
-   * @param {Card} zdroj
-   * @param {Card} cil
-   */
-  zpracujPusteniKarty(zdroj, cil) {
-    if (this.jeZamceno || this.jeDohrano) return;
-    if (!zdroj || !cil || zdroj === cil || zdroj.isMatched || cil.isMatched) return;
-
-    if (!zdroj.isSelected) {
-      // Pokud by se obě karty nevešly do trojice, začneme výběr znovu
-      if (this.selectedCards.length >= 2) this._zrusCelyVyber();
-      this._vyber(zdroj);
-    }
-    if (!cil.isSelected && !this.jeZamceno) {
-      this._vyber(cil);
-    }
   }
 
   /**
@@ -1250,11 +1091,6 @@ class GameEngine {
   _zrusVyber(karta) {
     karta.resetCard();
     this.selectedCards = this.selectedCards.filter((k) => k !== karta);
-  }
-
-  _zrusCelyVyber() {
-    this.selectedCards.forEach((karta) => karta.resetCard());
-    this.selectedCards = [];
   }
 
   /** Náhodný výběr útvarů podle okruhu (MIX = 2D i 3D zároveň). */

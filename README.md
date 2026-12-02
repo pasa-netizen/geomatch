@@ -7,7 +7,7 @@ Výuková aplikace na výuku geometrie – offline didaktická hra pro procvičo
 
 - Čisté HTML, CSS a JavaScript, žádné knihovny ani internet.
 - Lze spustit i offline: stáhnout soubory a otevřít `index.html`.
-- Okruhy: 2D útvary, 3D tělesa, Mix. Ovládání klikem, dotykem i přetažením.
+- Okruhy: 2D útvary, 3D tělesa, Mix. Ovládání kliknutím nebo dotykem, na mobilu lze plochu posouvat prstem.
 - Architektura MVC: třídy `Shape`, `Card`, `GameEngine`, `UIManager` (`app.js`).
 
 Autor: Patrik Reindl
