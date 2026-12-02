@@ -1,0 +1,915 @@
+/* =============================================================================
+   GeoMatch – style.css
+   Světlé, kontrastní a minimalistické rozhraní optimalizované pro interaktivní
+   tabule (1024×768 až 4K). Velikosti se škálují podle výšky/šířky obrazovky,
+   písmo na kartách se škáluje podle velikosti karty (container queries).
+
+   Pojmenování tříd: metoda BEM v češtině
+     blok            .karta
+     prvek bloku     .karta__stitek     (dvě podtržítka)
+     varianta bloku  .karta--nazev      (dvě pomlčky)
+     stav            .je-vybrana        (přidává/odebírá JavaScript)
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   1) Proměnné (barvy, rozměry, písmo) – změnou zde se změní celý vzhled
+   -------------------------------------------------------------------------- */
+:root {
+  /* Barvy plochy */
+  --pozadi: #f2f5fa;
+  --povrch: #ffffff;
+  --povrch-2: #f6f8fc;
+  --text: #0f172a;
+  --tlumena: #536079;          /* tlumený (šedý) text */
+  --okraj: #d3d9e4;
+  --okraj-silny: #a9b4c6;
+
+  /* Stavové barvy karet */
+  --modra: #2563eb;            /* vybraná karta */
+  --modra-tmava: #1d4ed8;
+  --modra-svetla: #e8f0ff;
+  --zelena: #16a34a;           /* správná trojice */
+  --zelena-svetla: #dcfce7;
+  --cervena: #dc2626;          /* chyba */
+  --cervena-svetla: #fee2e2;
+  --fokus: #f59e0b;            /* fokus z klávesnice – oranžová, odlišná od výběru */
+
+  /* Barvy štítků podle typu karty */
+  --stitek-nazev-pozadi: #ede9fe;     --stitek-nazev-text: #5b21b6;
+  --stitek-obrazek-pozadi: #fef3c7;   --stitek-obrazek-text: #92400e;
+  --stitek-vlastnost-pozadi: #ccfbf1; --stitek-vlastnost-text: #115e59;
+
+  /* Rozměry */
+  --zaobleni: 0.9rem;
+  --mezera: clamp(8px, 1.3vmin, 30px);
+  --dotyk: 2.75rem;            /* nejmenší velikost dotykového cíle (~44 px) */
+
+  /* Bezpatkové systémové písmo – nic se nestahuje, funguje offline */
+  --pismo: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+}
+
+/* -----------------------------------------------------------------------------
+   2) Základ
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Základní velikost písma roste s obrazovkou: ~16 px na 1024×768, ~27 px na 4K */
+html {
+  font-size: clamp(15px, calc(10px + 0.8vmin), 30px);
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  height: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: var(--pismo);
+  color: var(--text);
+  background: var(--pozadi);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Během přetahování karty má kurzor všude tvar „zavřené ruky“ */
+body.probiha-tazeni,
+body.probiha-tazeni * {
+  cursor: grabbing !important;
+}
+
+button,
+a.tlacitko {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--fokus);
+  outline-offset: 3px;
+}
+
+kbd {
+  display: inline-block;
+  padding: 0.05em 0.45em;
+  border: 1px solid var(--okraj-silny);
+  border-bottom-width: 2px;
+  border-radius: 0.35em;
+  background: var(--povrch-2);
+  font-family: inherit;
+  font-size: 0.85em;
+}
+
+/* Text neviditelný na obrazovce, ale čitelný pro hlasové čtečky */
+.jen-pro-ctecky {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* -----------------------------------------------------------------------------
+   3) Horní lišta
+   -------------------------------------------------------------------------- */
+.lista {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.55rem 1rem;
+  background: var(--povrch);
+  border-bottom: 1px solid var(--okraj);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  position: relative;
+  z-index: 10;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.logo__ikona {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+/* Přepínač okruhu (segmentové tlačítko) */
+.okruhy {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: #e9edf5;
+  border-radius: 999px;
+}
+
+.tlacitko-okruhu {
+  min-height: var(--dotyk);
+  padding: 0.45rem 1.05rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tlumena);
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.tlacitko-okruhu:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.tlacitko-okruhu.je-aktivni {
+  background: var(--modra);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+}
+
+/* Statistiky */
+.statistiky {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;           /* odsune statistiky a tlačítka doprava */
+}
+
+.statistika {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 5.4rem;
+  padding: 0.25rem 0.8rem;
+  background: var(--povrch-2);
+  border: 1px solid var(--okraj);
+  border-radius: 0.7rem;
+  line-height: 1.15;
+}
+
+.statistika__popisek {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tlumena);
+}
+
+.statistika__hodnota {
+  font-size: 1.3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;   /* číslice stejně široké → čas „neposkakuje“ */
+  white-space: nowrap;
+}
+
+.statistika--chyby .statistika__hodnota.ma-chyby {
+  color: var(--cervena);
+}
+
+.statistika__hodnota.zvyrazneni {
+  animation: zvetseni 0.35s ease;
+}
+
+/* Akční tlačítka */
+.akce {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.tlacitko {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: var(--dotyk);
+  min-width: var(--dotyk);
+  padding: 0.45rem 1rem;
+  border: 2px solid var(--okraj);
+  border-radius: 0.7rem;
+  background: var(--povrch);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s, background-color 0.15s, transform 0.1s;
+}
+
+.tlacitko:hover {
+  border-color: var(--okraj-silny);
+  background: var(--povrch-2);
+}
+
+.tlacitko:active {
+  transform: translateY(1px);
+}
+
+.tlacitko:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.tlacitko svg {
+  width: 1.25em;
+  height: 1.25em;
+  flex: 0 0 auto;
+}
+
+.tlacitko--hlavni {
+  background: var(--modra);
+  border-color: var(--modra);
+  color: #fff;
+}
+
+.tlacitko--hlavni:hover {
+  background: var(--modra-tmava);
+  border-color: var(--modra-tmava);
+}
+
+.tlacitko--velke {
+  padding: 0.6rem 1.8rem;
+  font-size: 1.15rem;
+}
+
+/* Na užších displejích (1024–1280 px) zůstanou u Nápovědy a Celé obrazovky jen ikony.
+   Text zůstává dostupný pro čtečky, tooltip zajišťuje atribut title. */
+@media (max-width: 1280px) {
+  .lista { gap: 0.5rem 0.75rem; }
+  .tlacitko-okruhu { padding-inline: 0.8rem; }
+  .statistika { min-width: 4.6rem; padding-inline: 0.6rem; }
+  .tlacitko--kompaktni {
+    padding-inline: 0.6rem;
+  }
+  .tlacitko--kompaktni .tlacitko__popisek {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* Velmi úzké obrazovky (mobil na výšku) – lišta se zalomí do více řádků */
+@media (max-width: 760px) {
+  .statistiky {
+    margin-left: 0;
+    order: 3;
+  }
+  .logo__nazev {
+    display: none;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   4) Herní prostor a úvodní obrazovka
+   -------------------------------------------------------------------------- */
+.herni-prostor {
+  position: relative;          /* kotva pro úvodní obrazovku (position: absolute) */
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--mezera) * 0.7);
+  padding: var(--mezera);
+}
+
+/* Úvodní obrazovka překrývá celý herní prostor, dokud žák nevybere okruh */
+.uvodni-obrazovka {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: var(--mezera);
+  overflow: auto;
+  background: var(--pozadi);
+  animation: prolnuti 0.25s ease;
+}
+
+.uvodni-obrazovka[hidden] {
+  display: none;
+}
+
+.uvodni-obrazovka__obsah {
+  width: min(58rem, 100%);
+  text-align: center;
+}
+
+.uvodni-obrazovka__nadpis {
+  margin: 0 0 0.4rem;
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.uvodni-obrazovka__podnadpis {
+  margin: 0 0 1.8rem;
+  color: var(--tlumena);
+  font-size: 1.15rem;
+}
+
+.dlazdice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vmin, 40px);
+}
+
+.dlazdice-okruhu {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1.6rem 1rem 1.4rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--povrch);
+  border: 3px solid var(--okraj);
+  border-radius: 1.2rem;
+  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.04), 0 8px 22px rgba(15, 23, 42, 0.07);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dlazdice-okruhu:hover {
+  border-color: var(--modra);
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2), 0 14px 28px rgba(37, 99, 235, 0.15);
+}
+
+.dlazdice-okruhu:active {
+  transform: translateY(-1px);
+}
+
+.dlazdice-okruhu__ikona {
+  width: 100%;
+  max-width: 13rem;
+  height: auto;
+  margin-bottom: 0.4rem;
+}
+
+.dlazdice-okruhu__nazev {
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.dlazdice-okruhu__popis {
+  color: var(--tlumena);
+  font-size: 1rem;
+}
+
+@media (max-width: 700px) {
+  .dlazdice {
+    grid-template-columns: 1fr;
+  }
+  .dlazdice-okruhu__ikona {
+    max-width: 8rem;
+  }
+}
+
+.pokyny {
+  margin: 0;
+  text-align: center;
+  color: var(--tlumena);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.stitek {
+  display: inline-block;
+  padding: 0.05em 0.6em;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+.stitek--nazev     { background: var(--stitek-nazev-pozadi);     color: var(--stitek-nazev-text); }
+.stitek--obrazek   { background: var(--stitek-obrazek-pozadi);   color: var(--stitek-obrazek-text); }
+.stitek--vlastnost { background: var(--stitek-vlastnost-pozadi); color: var(--stitek-vlastnost-text); }
+
+/* -----------------------------------------------------------------------------
+   5) Herní plocha – mřížka karet (CSS Grid)
+   Počet sloupců a řádků nastavuje JavaScript (UIManager.prepocitejRozlozeni)
+   podle počtu karet a poměru stran plochy, aby se vše vešlo na jednu obrazovku.
+   -------------------------------------------------------------------------- */
+.plocha {
+  --sloupce: 5;
+  --radky: 3;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--sloupce), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--radky), minmax(120px, 1fr));
+  gap: var(--mezera);
+  overflow: auto;              /* jen nouzově na velmi malých displejích */
+  padding: 4px;                /* místo pro rámeček vybrané karty */
+}
+
+/* -----------------------------------------------------------------------------
+   6) Karta
+   -------------------------------------------------------------------------- */
+.karta {
+  /* zrušení výchozího vzhledu tlačítka */
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  font: inherit;
+  color: var(--text);
+  text-align: center;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(6px, 0.9vmin, 22px);
+  overflow: hidden;
+
+  background: var(--povrch);
+  border: 3px solid var(--okraj);
+  border-radius: var(--zaobleni);
+  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.04), 0 6px 16px rgba(15, 23, 42, 0.06);
+
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;          /* přetahování prstem bez posouvání stránky */
+
+  /* karta je „kontejner“ – písmo uvnitř se škáluje podle její velikosti */
+  container-type: size;
+
+  transition: transform 0.15s ease, border-color 0.15s ease,
+              box-shadow 0.15s ease, background-color 0.2s ease;
+  /* „backwards“ = po skončení animace nezůstane transform zamčený,
+     takže najetí myší / výběr mohou kartu dál posouvat */
+  animation: nastup-karty 0.35s ease backwards;
+  animation-delay: calc(var(--poradi, 0) * 25ms);   /* karty naskakují postupně */
+}
+
+.karta:hover:not(:disabled) {
+  border-color: var(--okraj-silny);
+  transform: translateY(-2px);
+}
+
+/* Vybraná karta – výrazný modrý rámeček */
+.karta.je-vybrana {
+  border-color: var(--modra);
+  background: var(--modra-svetla);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35), 0 10px 22px rgba(37, 99, 235, 0.18);
+  transform: translateY(-3px);
+}
+
+/* Správně spárovaná karta – zelená, uzamčená */
+.karta.je-sparovana,
+.karta.je-sparovana:disabled {
+  border-color: var(--zelena);
+  background: var(--zelena-svetla);
+  box-shadow: none;
+  transform: none;
+  cursor: default;
+  animation: poskoceni 0.4s ease;
+}
+
+/* Chyba – červené probliknutí + zatřesení */
+.karta.je-chyba {
+  border-color: var(--cervena);
+  background: var(--cervena-svetla);
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.3);
+  animation: zatreseni 0.45s ease;
+}
+
+/* Stavy pro přetahování (drag & drop) */
+.karta.je-tazena {
+  opacity: 0.4;
+}
+
+.karta.je-cil {
+  border-color: var(--modra);
+  border-style: dashed;
+  background: var(--modra-svetla);
+}
+
+/* „Duch“ = kopie karty, která se při přetahování pohybuje pod prstem/myší */
+.karta-duch {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  pointer-events: none;        /* duch nesmí zakrýt kartu pod sebou */
+  opacity: 0.94;
+  animation: none;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+  will-change: transform;
+}
+
+/* Štítek typu karty (Název / Obrázek / Vlastnost) */
+.karta__stitek {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.15em 0.6em;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.3;
+  flex: 0 0 auto;
+}
+
+.karta__stitek svg {
+  width: 1em;
+  height: 1em;
+}
+
+.karta--nazev .karta__stitek     { background: var(--stitek-nazev-pozadi);     color: var(--stitek-nazev-text); }
+.karta--obrazek .karta__stitek   { background: var(--stitek-obrazek-pozadi);   color: var(--stitek-obrazek-text); }
+.karta--vlastnost .karta__stitek { background: var(--stitek-vlastnost-pozadi); color: var(--stitek-vlastnost-text); }
+
+/* Obsahová část karty */
+.karta__obsah {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding-top: 0.25em;
+}
+
+.karta__text {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+/* Výchozí velikosti písma (záloha pro prohlížeče bez container queries) */
+.karta__nazev {
+  font-size: clamp(16px, 2.8vmin, 64px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.karta__vlastnost {
+  font-size: clamp(12px, 1.75vmin, 40px);
+  font-weight: 500;
+  line-height: 1.32;
+}
+
+.karta__obrazek {
+  padding: 0.15em 0.1em 0;
+}
+
+.karta__obrazek svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Číslo spárované trojice (ukazuje, které karty patří k sobě) */
+.karta__cislo {
+  position: absolute;
+  top: 0.45em;
+  right: 0.45em;
+  display: grid;
+  place-items: center;
+  width: 1.75em;
+  height: 1.75em;
+  border-radius: 50%;
+  background: var(--zelena);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.karta__cislo[hidden] {
+  display: none;
+}
+
+/* Moderní prohlížeče: písmo odvozené od menší strany karty (jednotka cqmin
+   = 1 % menšího rozměru kontejneru, tady karty) */
+@supports (container-type: size) {
+  .karta__nazev     { font-size: clamp(14px, 11cqmin, 90px); }
+  .karta__vlastnost { font-size: clamp(11px, 7.8cqmin, 60px); }
+  .karta__stitek    { font-size: clamp(10px, 5.2cqmin, 30px); }
+  .karta__cislo     { font-size: clamp(11px, 6cqmin, 34px); }
+}
+
+/* -----------------------------------------------------------------------------
+   7) Modální okna (nápověda, výhra)
+   -------------------------------------------------------------------------- */
+.okno {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.okno[hidden] {
+  display: none;
+}
+
+.okno__pozadi {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  animation: prolnuti 0.2s ease;
+}
+
+.okno__panel {
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.6rem 2rem;
+  background: var(--povrch);
+  border-radius: 1.2rem;
+  box-shadow: 0 30px 70px rgba(15, 23, 42, 0.35);
+  animation: nastup-okna 0.25s ease;
+}
+
+.okno__panel--siroky {
+  max-width: 48rem;
+}
+
+.okno__panel h2 {
+  margin: 0 2.5rem 0.8rem 0;
+  font-size: 1.6rem;
+}
+
+.okno__zavrit {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  width: var(--dotyk);
+  height: var(--dotyk);
+  border: 0;
+  border-radius: 50%;
+  background: var(--povrch-2);
+  color: var(--tlumena);
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.okno__zavrit:hover {
+  background: #e6eaf2;
+  color: var(--text);
+}
+
+.okno__zapati {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.3rem;
+}
+
+.okno__zapati--stred {
+  justify-content: center;
+}
+
+/* Nápověda */
+.napoveda-sekce {
+  margin-bottom: 1rem;
+  line-height: 1.5;
+}
+
+.napoveda-sekce h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+  color: var(--modra-tmava);
+}
+
+.napoveda-sekce p {
+  margin: 0.3rem 0;
+}
+
+.napoveda-sekce ul {
+  margin: 0.3rem 0;
+  padding-left: 1.3rem;
+}
+
+.napoveda-sekce li {
+  margin: 0.25rem 0;
+}
+
+.napoveda-typy {
+  list-style: none;
+  padding-left: 0 !important;
+}
+
+.napoveda-typy .stitek {
+  min-width: 6.5em;
+  text-align: center;
+  margin-right: 0.35em;
+}
+
+.legenda {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+}
+
+.legenda__polozka {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.legenda__vzorek {
+  flex: 0 0 auto;
+  width: 2.2rem;
+  height: 1.6rem;
+  border-radius: 0.4rem;
+  border: 3px solid var(--okraj);
+  background: var(--povrch);
+}
+
+.legenda__vzorek--vybrana { border-color: var(--modra);   background: var(--modra-svetla); }
+.legenda__vzorek--spravne { border-color: var(--zelena);  background: var(--zelena-svetla); }
+.legenda__vzorek--chyba   { border-color: var(--cervena); background: var(--cervena-svetla); }
+
+/* Okno výhry */
+.okno__panel--vyhra {
+  text-align: center;
+}
+
+.okno__panel--vyhra h2 {
+  margin: 0.3rem 0 0.3rem;
+  font-size: 2rem;
+}
+
+.pohar {
+  width: 5.5rem;
+  height: 5.5rem;
+  animation: poskoceni 0.6s ease;
+}
+
+.vyhra-text {
+  margin: 0 0 1rem;
+  color: var(--tlumena);
+  font-size: 1.1rem;
+}
+
+.vysledky {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.vysledek {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.7rem 0.4rem;
+  background: var(--povrch-2);
+  border: 1px solid var(--okraj);
+  border-radius: 0.8rem;
+}
+
+.vysledek__popisek {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--tlumena);
+}
+
+.vysledek__hodnota {
+  font-size: 1.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bez-skriptu {
+  position: fixed;
+  inset: auto 1rem 1rem;
+  padding: 1rem;
+  background: var(--cervena-svetla);
+  border: 2px solid var(--cervena);
+  border-radius: 0.8rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* -----------------------------------------------------------------------------
+   8) Animace
+   -------------------------------------------------------------------------- */
+@keyframes nastup-karty {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes poskoceni {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+@keyframes zatreseni {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-7px); }
+  40%      { transform: translateX(7px); }
+  60%      { transform: translateX(-5px); }
+  80%      { transform: translateX(4px); }
+}
+
+@keyframes zvetseni {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+@keyframes prolnuti {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes nastup-okna {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Uživatelé, kteří mají v systému omezené animace – bez animací */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

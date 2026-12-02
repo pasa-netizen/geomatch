@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GeoMatch – offline didaktická hra pro procvičování rovinné a prostorové geometrie (2. stupeň ZŠ).">
+  <title>GeoMatch – procvičování geometrie</title>
+
+  <!-- Ikona záložky jako inline SVG (data URI) – funguje i offline -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='30' width='26' height='26' rx='3' fill='%23fde68a' stroke='%231f2937' stroke-width='4'/%3E%3Ccircle cx='44' cy='44' r='13' fill='%23bfdbfe' stroke='%231f2937' stroke-width='4'/%3E%3Cpath d='M32 6 50 30H14Z' fill='%23bbf7d0' stroke='%231f2937' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+  <!-- Styly – relativní cesta, funguje i při otevření souboru přímo z disku (file://) -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===================================================================
+       HORNÍ OVLÁDACÍ LIŠTA
+       =================================================================== -->
+  <header class="lista">
+    <!-- Logo a název aplikace -->
+    <div class="logo">
+      <svg class="logo__ikona" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <rect x="6" y="30" width="26" height="26" rx="3" fill="#fde68a" stroke="#1f2937" stroke-width="4"/>
+        <circle cx="44" cy="44" r="13" fill="#bfdbfe" stroke="#1f2937" stroke-width="4"/>
+        <path d="M32 6 50 30H14Z" fill="#bbf7d0" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
+      </svg>
+      <span class="logo__nazev">GeoMatch</span>
+    </div>
+
+    <!-- Přepínač herního okruhu (během hry rovnou spustí novou hru) -->
+    <div class="okruhy" role="group" aria-label="Výběr okruhu">
+      <button type="button" class="tlacitko-okruhu" data-okruh="2D" aria-pressed="false">2D útvary</button>
+      <button type="button" class="tlacitko-okruhu" data-okruh="3D" aria-pressed="false">3D tělesa</button>
+      <button type="button" class="tlacitko-okruhu" data-okruh="MIX" aria-pressed="false">Mix</button>
+    </div>
+
+    <!-- Průběžné statistiky -->
+    <div class="statistiky">
+      <div class="statistika">
+        <span class="statistika__popisek">Spárováno</span>
+        <span class="statistika__hodnota" id="stat-skore">0 / 0</span>
+      </div>
+      <div class="statistika statistika--chyby">
+        <span class="statistika__popisek">Chyby</span>
+        <span class="statistika__hodnota" id="stat-chyby">0</span>
+      </div>
+      <div class="statistika">
+        <span class="statistika__popisek">Čas</span>
+        <span class="statistika__hodnota" id="stat-cas">00:00</span>
+      </div>
+    </div>
+
+    <!-- Akční tlačítka -->
+    <div class="akce">
+      <button type="button" class="tlacitko tlacitko--hlavni" id="tl-restart" title="Zamíchat a začít novou hru">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2.3 5.7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="tlacitko__popisek">Restart</span>
+      </button>
+      <button type="button" class="tlacitko tlacitko--kompaktni" id="tl-napoveda" title="Nápověda a pravidla hry">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M9.3 9.2a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.9v.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.4" fill="currentColor"/></svg>
+        <span class="tlacitko__popisek">Nápověda</span>
+      </button>
+      <button type="button" class="tlacitko tlacitko--kompaktni" id="tl-cela-obrazovka" title="Celoobrazovkový režim">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="tlacitko__popisek" id="tl-cela-obrazovka-popisek">Celá obrazovka</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================================================================
+       HERNÍ PROSTOR
+       =================================================================== -->
+  <main class="herni-prostor">
+
+    <!-- ÚVODNÍ OBRAZOVKA – výběr okruhu (krok „Uživatel vybere okruh“ z diagramu).
+         Karty se vygenerují a zobrazí až po výběru, zároveň se spustí časomíra. -->
+    <section class="uvodni-obrazovka" id="uvodni-obrazovka" aria-labelledby="uvodni-nadpis">
+      <div class="uvodni-obrazovka__obsah">
+        <h1 class="uvodni-obrazovka__nadpis" id="uvodni-nadpis">Vyber okruh</h1>
+        <p class="uvodni-obrazovka__podnadpis">Karty se ukážou až po výběru okruhu – a ve stejnou chvíli se spustí časomíra.</p>
+
+        <div class="dlazdice">
+          <button type="button" class="dlazdice-okruhu" data-okruh="2D">
+            <svg class="dlazdice-okruhu__ikona" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
+              <rect x="8" y="32" width="32" height="32" fill="#fde68a" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>
+              <polygon points="48,64 80,64 64,32" fill="#fde68a" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>
+              <circle cx="98" cy="48" r="16" fill="#fde68a" stroke="#1f2937" stroke-width="3"/>
+            </svg>
+            <span class="dlazdice-okruhu__nazev">2D útvary</span>
+            <span class="dlazdice-okruhu__popis">rovinné útvary</span>
+          </button>
+
+          <button type="button" class="dlazdice-okruhu" data-okruh="3D">
+            <svg class="dlazdice-okruhu__ikona" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
+              <rect x="38" y="30" width="36" height="36" fill="#fde68a"/>
+              <polygon points="38,30 52,16 88,16 74,30" fill="#fef3c7"/>
+              <polygon points="74,30 88,16 88,52 74,66" fill="#fcd34d"/>
+              <path d="M52 16V52H88M52 52 38 66" fill="none" stroke="#1f2937" stroke-width="2" stroke-dasharray="4 4"/>
+              <path d="M38 30H74V66H38ZM38 30 52 16H88L74 30M88 16V52L74 66" fill="none" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>
+            </svg>
+            <span class="dlazdice-okruhu__nazev">3D tělesa</span>
+            <span class="dlazdice-okruhu__popis">prostorová tělesa</span>
+          </button>
+
+          <button type="button" class="dlazdice-okruhu" data-okruh="MIX">
+            <svg class="dlazdice-okruhu__ikona" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
+              <circle cx="32" cy="46" r="18" fill="#fde68a" stroke="#1f2937" stroke-width="3"/>
+              <rect x="62" y="36" width="28" height="28" fill="#fde68a"/>
+              <polygon points="62,36 74,24 102,24 90,36" fill="#fef3c7"/>
+              <polygon points="90,36 102,24 102,52 90,64" fill="#fcd34d"/>
+              <path d="M62 36H90V64H62ZM62 36 74 24H102L90 36M102 24V52L90 64" fill="none" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>
+            </svg>
+            <span class="dlazdice-okruhu__nazev">Mix</span>
+            <span class="dlazdice-okruhu__popis">útvary i tělesa</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <p class="pokyny">
+      Najdi vždy <strong>3 karty</strong> k jednomu útvaru:
+      <span class="stitek stitek--nazev">název</span>
+      <span class="stitek stitek--obrazek">obrázek</span>
+      <span class="stitek stitek--vlastnost">vlastnost</span>
+    </p>
+
+    <!-- Karty sem vkládá JavaScript (UIManager.vykresliPlochu) -->
+    <div class="plocha" id="plocha" role="group" aria-label="Herní plocha s kartami"></div>
+  </main>
+
+  <!-- Skrytá oblast pro hlasové čtečky (oznámení výsledku tahu) -->
+  <div class="jen-pro-ctecky" id="hlaseni" aria-live="polite"></div>
+
+  <!-- ===================================================================
+       MODÁLNÍ OKNO – NÁPOVĚDA
+       =================================================================== -->
+  <div class="okno" id="okno-napovedy" role="dialog" aria-modal="true" aria-labelledby="napoveda-nadpis" hidden>
+    <div class="okno__pozadi" data-zavrit></div>
+    <div class="okno__panel okno__panel--siroky">
+      <button type="button" class="okno__zavrit" data-zavrit aria-label="Zavřít nápovědu">×</button>
+
+      <h2 id="napoveda-nadpis">Nápověda – jak hrát GeoMatch</h2>
+
+      <section class="napoveda-sekce">
+        <h3>Cíl hry</h3>
+        <p>Na ploše jsou zamíchané karty. Ke každému geometrickému útvaru patří <strong>tři karty</strong>:</p>
+        <ul class="napoveda-typy">
+          <li><span class="stitek stitek--nazev">Název</span> jak se útvar jmenuje (např. <em>čtyřboký jehlan</em>),</li>
+          <li><span class="stitek stitek--obrazek">Obrázek</span> jak útvar vypadá,</li>
+          <li><span class="stitek stitek--vlastnost">Vlastnost</span> čím se útvar vyznačuje (strany, úhly, vrcholy, hrany, stěny…).</li>
+        </ul>
+        <p>Spáruj všechny trojice co nejrychleji a s co nejmenším počtem chyb.</p>
+      </section>
+
+      <section class="napoveda-sekce">
+        <h3>Jak hra začíná</h3>
+        <p>Nejdřív vyber okruh (2D útvary, 3D tělesa nebo Mix). Teprve potom se karty zamíchají a ukážou –
+          a ve stejnou chvíli se spustí časomíra. Nikdo tak nemůže řešit karty dopředu.</p>
+      </section>
+
+      <section class="napoveda-sekce">
+        <h3>Ovládání</h3>
+        <ul>
+          <li><strong>Kliknutí / dotyk:</strong> postupně vyber 3 karty. Po výběru třetí karty se trojice hned vyhodnotí.</li>
+          <li><strong>Odznačení:</strong> opětovným kliknutím na vybranou kartu výběr zrušíš.</li>
+          <li><strong>Přetažení (drag &amp; drop):</strong> kartu můžeš chytit a pustit na jinou kartu – obě se tím vyberou. Třetí kartu pak přetáhni na kteroukoli z nich, nebo na ni klikni.</li>
+          <li><strong>Klávesnice:</strong> klávesou <kbd>Tab</kbd> se přesouváš mezi kartami, klávesou <kbd>Enter</kbd> nebo <kbd>Mezerník</kbd> kartu vybereš, <kbd>Esc</kbd> zavře okno.</li>
+        </ul>
+      </section>
+
+      <section class="napoveda-sekce">
+        <h3>Barvy karet</h3>
+        <div class="legenda">
+          <div class="legenda__polozka"><span class="legenda__vzorek"></span>nevybraná karta</div>
+          <div class="legenda__polozka"><span class="legenda__vzorek legenda__vzorek--vybrana"></span>vybraná karta (modrý rámeček)</div>
+          <div class="legenda__polozka"><span class="legenda__vzorek legenda__vzorek--spravne"></span>správná trojice – karty se uzamknou, +1 bod</div>
+          <div class="legenda__polozka"><span class="legenda__vzorek legenda__vzorek--chyba"></span>chyba – karty krátce zčervenají a odznačí se</div>
+        </div>
+      </section>
+
+      <section class="napoveda-sekce">
+        <h3>Okruhy a tlačítka</h3>
+        <ul>
+          <li><strong>2D útvary</strong> – čtverec, obdélník, trojúhelníky, kosočtverec, kosodélník, lichoběžník, kruh.</li>
+          <li><strong>3D tělesa</strong> – krychle, kvádr, jehlan, hranol, válec, kužel, koule.</li>
+          <li><strong>Mix</strong> – náhodná kombinace rovinných útvarů i těles.</li>
+          <li>Přepnutím okruhu v horní liště hned začne nová hra ve zvoleném okruhu.</li>
+          <li><strong>Restart</strong> okamžitě zamíchá nové karty ve stejném okruhu a spustí časomíru od nuly.</li>
+          <li><strong>Nová hra</strong> (v okně s gratulací) vrátí hru na výběr okruhu.</li>
+          <li><strong>Celá obrazovka</strong> – ideální pro interaktivní tabuli (ukončení také klávesou <kbd>Esc</kbd>).</li>
+        </ul>
+      </section>
+
+      <div class="okno__zapati">
+        <a class="tlacitko" href="napoveda.pdf" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h8l5 5v15H6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 2v5h5M9 13h6M9 17h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span>Otevřít nápovědu v PDF</span>
+        </a>
+        <button type="button" class="tlacitko tlacitko--hlavni" data-zavrit data-fokus>Rozumím, hrajeme!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       MODÁLNÍ OKNO – VÝHRA
+       =================================================================== -->
+  <div class="okno" id="okno-vyhry" role="dialog" aria-modal="true" aria-labelledby="vyhra-nadpis" hidden>
+    <div class="okno__pozadi" data-zavrit></div>
+    <div class="okno__panel okno__panel--vyhra">
+      <svg class="pohar" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="#fde68a" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M18 12H9v4a9 9 0 0 0 9 9M46 12h9v4a9 9 0 0 1-9 9" fill="none" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+        <path d="M32 36v10M22 56h20l-3-10H25z" fill="#fbbf24" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>
+        <path d="m32 13 2.4 4.9 5.4.8-3.9 3.8.9 5.3-4.8-2.5-4.8 2.5.9-5.3-3.9-3.8 5.4-.8z" fill="#fff"/>
+      </svg>
+      <h2 id="vyhra-nadpis">Gratulujeme!</h2>
+      <p class="vyhra-text" id="vyhra-text">Všechny trojice jsou spárované.</p>
+
+      <div class="vysledky">
+        <div class="vysledek">
+          <span class="vysledek__popisek">Celkový čas</span>
+          <span class="vysledek__hodnota" id="vyhra-cas">00:00</span>
+        </div>
+        <div class="vysledek">
+          <span class="vysledek__popisek">Počet chyb</span>
+          <span class="vysledek__hodnota" id="vyhra-chyby">0</span>
+        </div>
+        <div class="vysledek">
+          <span class="vysledek__popisek">Úspěšnost</span>
+          <span class="vysledek__hodnota" id="vyhra-uspesnost">100 %</span>
+        </div>
+      </div>
+
+      <div class="okno__zapati okno__zapati--stred">
+        <button type="button" class="tlacitko" data-zavrit>Zavřít</button>
+        <button type="button" class="tlacitko tlacitko--hlavni tlacitko--velke" id="tl-nova-hra" data-fokus>Nová hra</button>
+      </div>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="bez-skriptu">Aplikace GeoMatch potřebuje zapnutý JavaScript.</div>
+  </noscript>
+
+  <!--
+    Klasický (nemodulový) skript: soubor otevřený přes file:// se tak načte
+    bez CORS omezení. Data tvarů jsou přímo v app.js – nic se nestahuje.
+  -->
+  <script src="app.js"></script>
+</body>
+</html>
