@@ -14,6 +14,11 @@
 </head>
 <body>
 
+  <!-- Hlášení o neúplné kopii aplikace. Má styly přímo v atributu style,
+       aby se zobrazilo správně i tehdy, když chybí soubor style.css. -->
+  <div id="chyba-souboru" role="alert" hidden
+       style="position:fixed;top:0;left:0;right:0;z-index:9999;padding:16px 24px;background:#fee2e2;border-bottom:3px solid #dc2626;color:#7f1d1d;font:18px/1.4 Arial,sans-serif;text-align:center;"></div>
+
   <!-- ===================================================================
        HORNÍ OVLÁDACÍ LIŠTA
        =================================================================== -->
@@ -248,5 +253,15 @@
     bez CORS omezení. Data tvarů jsou přímo v app.js – nic se nestahuje.
   -->
   <script src="app.js"></script>
+
+  <!-- Kontrola úplnosti: pokud se app.js nenačetl (soubor chybí), třída GameEngine
+       neexistuje → místo nefunkční hry se zobrazí srozumitelné hlášení. -->
+  <script>
+    if (typeof GameEngine === 'undefined') {
+      var hlaseniChyby = document.getElementById('chyba-souboru');
+      hlaseniChyby.textContent = 'Hru nelze spustit: chybí soubor app.js. Zkopírujte do jedné složky všechny soubory aplikace (index.html, style.css, app.js, napoveda.pdf) a otevřete index.html znovu.';
+      hlaseniChyby.hidden = false;
+    }
+  </script>
 </body>
 </html>

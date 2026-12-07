@@ -1168,6 +1168,13 @@ class GameEngine {
    ============================================================================= */
 (function spusteni() {
   const start = () => {
+    // Kontrola úplnosti: bez style.css má <body> výchozí display „block“ místo „flex“
+    if (window.getComputedStyle(document.body).display !== 'flex') {
+      const hlaseniChyby = document.getElementById('chyba-souboru');
+      hlaseniChyby.textContent = 'Chybí soubor style.css, proto se hra zobrazuje bez vzhledu. Zkopírujte do jedné složky všechny soubory aplikace (index.html, style.css, app.js, napoveda.pdf) a otevřete index.html znovu.';
+      hlaseniChyby.hidden = false;
+    }
+
     const utvary = DATABAZE_UTVARU.map((zaznam) => new Shape(zaznam));
     const rozhrani = new UIManager();
     const hra = new GameEngine(rozhrani, utvary);
